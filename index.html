@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet-search.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title></title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/multi-style-layer.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="js/leaflet-search.js"></script>
+        <script src="data/CORREDORVERDEAVFERNANDESTVORA_3.js"></script>
+        <script src="data/CORREDORVERDERUAMENINODEUS_4.js"></script>
+        <script src="data/CORREDORVERDERUADOMJOS_5.js"></script>
+        <script src="data/CORREDORVERDEEIXOCVICO_6.js"></script>
+        <script src="data/CORREDORVERDERUA24DEAGOSTO_7.js"></script>
+        <script src="data/CORREDORVERDEBAIRRONOVACAIARA_8.js"></script>
+        <script src="data/CORREDORVERDEBOAVIZINHANA2_9.js"></script>
+        <script src="data/ROTADOPIPA1Semanal_10.js"></script>
+        <script src="data/ROTADOPIPA2Semanal_11.js"></script>
+        <script src="data/UNIDADES_AMBIENTAIS_DE_SOBRAL_12.js"></script>
+        <script src="data/PRAASPERTENCENTESAOSDISTRITOS_13.js"></script>
+        <script src="data/CORPOS_HDRICOSSEDE_14.js"></script>
+        <script src="data/Diviso_Distrital_de_Sobral_15.js"></script>
+        <script src="data/CanteiroseRotatrias_16.js"></script>
+        <script src="data/ParquedaSede_17.js"></script>
+        <script src="data/PraasdaSede_18.js"></script>
+        <script src="data/reasVerdesdaSede_19.js"></script>
+        <script src="data/DrenagemnaSede_20.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[-4.158650250561899,-40.78558053822374],[-3.554557844462364,-39.77930062822268]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'feet',
+            secondaryLengthUnit: 'miles',
+            primaryAreaUnit: 'sqfeet',
+            secondaryAreaUnit: 'sqmiles'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_Waze_0');
+        map.getPane('pane_Waze_0').style.zIndex = 400;
+        var layer_Waze_0 = L.tileLayer('https://worldtiles3.waze.com/tiles/{z}/{x}/{y}.png', {
+            pane: 'pane_Waze_0',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_Waze_0;
+        map.addLayer(layer_Waze_0);
+        map.createPane('pane_GoogleRoad_1');
+        map.getPane('pane_GoogleRoad_1').style.zIndex = 401;
+        var layer_GoogleRoad_1 = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleRoad_1',
+            opacity: 1.0,
+            attribution: '<a href="https://www.google.at/permissions/geoguidelines/attr-guide.html">Map data ©2015 Google</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_GoogleRoad_1;
+        map.addLayer(layer_GoogleRoad_1);
+        map.createPane('pane_GoogleSatellite_2');
+        map.getPane('pane_GoogleSatellite_2').style.zIndex = 402;
+        var layer_GoogleSatellite_2 = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleSatellite_2',
+            opacity: 1.0,
+            attribution: '<a href="https://www.google.at/permissions/geoguidelines/attr-guide.html">Map data ©2015 Google</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_GoogleSatellite_2;
+        function pop_CORREDORVERDEAVFERNANDESTVORA_3(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['tipo'] !== null ? autolinker.link(String(feature.properties['tipo']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['pipa'] !== null ? autolinker.link(String(feature.properties['pipa']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_CORREDORVERDEAVFERNANDESTVORA_3_0() {
+            return {
+                pane: 'pane_CORREDORVERDEAVFERNANDESTVORA_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(40,225,228,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_CORREDORVERDEAVFERNANDESTVORA_3');
+        map.getPane('pane_CORREDORVERDEAVFERNANDESTVORA_3').style.zIndex = 403;
+        map.getPane('pane_CORREDORVERDEAVFERNANDESTVORA_3').style['mix-blend-mode'] = 'normal';
+        var layer_CORREDORVERDEAVFERNANDESTVORA_3 = new L.geoJson(json_CORREDORVERDEAVFERNANDESTVORA_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_CORREDORVERDEAVFERNANDESTVORA_3',
+            layerName: 'layer_CORREDORVERDEAVFERNANDESTVORA_3',
+            pane: 'pane_CORREDORVERDEAVFERNANDESTVORA_3',
+            onEachFeature: pop_CORREDORVERDEAVFERNANDESTVORA_3,
+            style: style_CORREDORVERDEAVFERNANDESTVORA_3_0,
+        });
+        bounds_group.addLayer(layer_CORREDORVERDEAVFERNANDESTVORA_3);
+        map.addLayer(layer_CORREDORVERDEAVFERNANDESTVORA_3);
+        function pop_CORREDORVERDERUAMENINODEUS_4(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['tipo'] !== null ? autolinker.link(String(feature.properties['tipo']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_CORREDORVERDERUAMENINODEUS_4_0() {
+            return {
+                pane: 'pane_CORREDORVERDERUAMENINODEUS_4',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(100,191,60,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_CORREDORVERDERUAMENINODEUS_4');
+        map.getPane('pane_CORREDORVERDERUAMENINODEUS_4').style.zIndex = 404;
+        map.getPane('pane_CORREDORVERDERUAMENINODEUS_4').style['mix-blend-mode'] = 'normal';
+        var layer_CORREDORVERDERUAMENINODEUS_4 = new L.geoJson(json_CORREDORVERDERUAMENINODEUS_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_CORREDORVERDERUAMENINODEUS_4',
+            layerName: 'layer_CORREDORVERDERUAMENINODEUS_4',
+            pane: 'pane_CORREDORVERDERUAMENINODEUS_4',
+            onEachFeature: pop_CORREDORVERDERUAMENINODEUS_4,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_CORREDORVERDERUAMENINODEUS_4_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_CORREDORVERDERUAMENINODEUS_4);
+        map.addLayer(layer_CORREDORVERDERUAMENINODEUS_4);
+        function pop_CORREDORVERDERUADOMJOS_5(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['tipo'] !== null ? autolinker.link(String(feature.properties['tipo']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_CORREDORVERDERUADOMJOS_5_0() {
+            return {
+                pane: 'pane_CORREDORVERDERUADOMJOS_5',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(179,5,210,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_CORREDORVERDERUADOMJOS_5');
+        map.getPane('pane_CORREDORVERDERUADOMJOS_5').style.zIndex = 405;
+        map.getPane('pane_CORREDORVERDERUADOMJOS_5').style['mix-blend-mode'] = 'normal';
+        var layer_CORREDORVERDERUADOMJOS_5 = new L.geoJson(json_CORREDORVERDERUADOMJOS_5, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_CORREDORVERDERUADOMJOS_5',
+            layerName: 'layer_CORREDORVERDERUADOMJOS_5',
+            pane: 'pane_CORREDORVERDERUADOMJOS_5',
+            onEachFeature: pop_CORREDORVERDERUADOMJOS_5,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_CORREDORVERDERUADOMJOS_5_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_CORREDORVERDERUADOMJOS_5);
+        map.addLayer(layer_CORREDORVERDERUADOMJOS_5);
+        function pop_CORREDORVERDEEIXOCVICO_6(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['tipo'] !== null ? autolinker.link(String(feature.properties['tipo']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_CORREDORVERDEEIXOCVICO_6_0() {
+            return {
+                pane: 'pane_CORREDORVERDEEIXOCVICO_6',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(40,238,214,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_CORREDORVERDEEIXOCVICO_6');
+        map.getPane('pane_CORREDORVERDEEIXOCVICO_6').style.zIndex = 406;
+        map.getPane('pane_CORREDORVERDEEIXOCVICO_6').style['mix-blend-mode'] = 'normal';
+        var layer_CORREDORVERDEEIXOCVICO_6 = new L.geoJson(json_CORREDORVERDEEIXOCVICO_6, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_CORREDORVERDEEIXOCVICO_6',
+            layerName: 'layer_CORREDORVERDEEIXOCVICO_6',
+            pane: 'pane_CORREDORVERDEEIXOCVICO_6',
+            onEachFeature: pop_CORREDORVERDEEIXOCVICO_6,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_CORREDORVERDEEIXOCVICO_6_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_CORREDORVERDEEIXOCVICO_6);
+        map.addLayer(layer_CORREDORVERDEEIXOCVICO_6);
+        function pop_CORREDORVERDERUA24DEAGOSTO_7(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['tipo'] !== null ? autolinker.link(String(feature.properties['tipo']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_CORREDORVERDERUA24DEAGOSTO_7_0() {
+            return {
+                pane: 'pane_CORREDORVERDERUA24DEAGOSTO_7',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(243,243,55,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_CORREDORVERDERUA24DEAGOSTO_7');
+        map.getPane('pane_CORREDORVERDERUA24DEAGOSTO_7').style.zIndex = 407;
+        map.getPane('pane_CORREDORVERDERUA24DEAGOSTO_7').style['mix-blend-mode'] = 'normal';
+        var layer_CORREDORVERDERUA24DEAGOSTO_7 = new L.geoJson(json_CORREDORVERDERUA24DEAGOSTO_7, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_CORREDORVERDERUA24DEAGOSTO_7',
+            layerName: 'layer_CORREDORVERDERUA24DEAGOSTO_7',
+            pane: 'pane_CORREDORVERDERUA24DEAGOSTO_7',
+            onEachFeature: pop_CORREDORVERDERUA24DEAGOSTO_7,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_CORREDORVERDERUA24DEAGOSTO_7_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_CORREDORVERDERUA24DEAGOSTO_7);
+        map.addLayer(layer_CORREDORVERDERUA24DEAGOSTO_7);
+        function pop_CORREDORVERDEBAIRRONOVACAIARA_8(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['tipo'] !== null ? autolinker.link(String(feature.properties['tipo']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_CORREDORVERDEBAIRRONOVACAIARA_8_0() {
+            return {
+                pane: 'pane_CORREDORVERDEBAIRRONOVACAIARA_8',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(233,125,228,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_CORREDORVERDEBAIRRONOVACAIARA_8');
+        map.getPane('pane_CORREDORVERDEBAIRRONOVACAIARA_8').style.zIndex = 408;
+        map.getPane('pane_CORREDORVERDEBAIRRONOVACAIARA_8').style['mix-blend-mode'] = 'normal';
+        var layer_CORREDORVERDEBAIRRONOVACAIARA_8 = new L.geoJson(json_CORREDORVERDEBAIRRONOVACAIARA_8, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_CORREDORVERDEBAIRRONOVACAIARA_8',
+            layerName: 'layer_CORREDORVERDEBAIRRONOVACAIARA_8',
+            pane: 'pane_CORREDORVERDEBAIRRONOVACAIARA_8',
+            onEachFeature: pop_CORREDORVERDEBAIRRONOVACAIARA_8,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_CORREDORVERDEBAIRRONOVACAIARA_8_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_CORREDORVERDEBAIRRONOVACAIARA_8);
+        map.addLayer(layer_CORREDORVERDEBAIRRONOVACAIARA_8);
+        function pop_CORREDORVERDEBOAVIZINHANA2_9(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['tipo'] !== null ? autolinker.link(String(feature.properties['tipo']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_CORREDORVERDEBOAVIZINHANA2_9_0() {
+            return {
+                pane: 'pane_CORREDORVERDEBOAVIZINHANA2_9',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(183,72,75,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_CORREDORVERDEBOAVIZINHANA2_9');
+        map.getPane('pane_CORREDORVERDEBOAVIZINHANA2_9').style.zIndex = 409;
+        map.getPane('pane_CORREDORVERDEBOAVIZINHANA2_9').style['mix-blend-mode'] = 'normal';
+        var layer_CORREDORVERDEBOAVIZINHANA2_9 = new L.geoJson(json_CORREDORVERDEBOAVIZINHANA2_9, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_CORREDORVERDEBOAVIZINHANA2_9',
+            layerName: 'layer_CORREDORVERDEBOAVIZINHANA2_9',
+            pane: 'pane_CORREDORVERDEBOAVIZINHANA2_9',
+            onEachFeature: pop_CORREDORVERDEBOAVIZINHANA2_9,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_CORREDORVERDEBOAVIZINHANA2_9_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_CORREDORVERDEBOAVIZINHANA2_9);
+        map.addLayer(layer_CORREDORVERDEBOAVIZINHANA2_9);
+        function pop_ROTADOPIPA1Semanal_10(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['horário'] !== null ? autolinker.link(String(feature.properties['horário']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_ROTADOPIPA1Semanal_10_0() {
+            return {
+                pane: 'pane_ROTADOPIPA1Semanal_10',
+                opacity: 1,
+                color: 'rgba(0,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'round',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        function style_ROTADOPIPA1Semanal_10_1() {
+            return {
+                pane: 'pane_ROTADOPIPA1Semanal_10',
+                opacity: 1,
+                color: 'rgba(67,69,226,1.0)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'round',
+                weight: 3.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_ROTADOPIPA1Semanal_10');
+        map.getPane('pane_ROTADOPIPA1Semanal_10').style.zIndex = 410;
+        map.getPane('pane_ROTADOPIPA1Semanal_10').style['mix-blend-mode'] = 'normal';
+        var layer_ROTADOPIPA1Semanal_10 = new L.geoJson.multiStyle(json_ROTADOPIPA1Semanal_10, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_ROTADOPIPA1Semanal_10',
+            layerName: 'layer_ROTADOPIPA1Semanal_10',
+            pane: 'pane_ROTADOPIPA1Semanal_10',
+            onEachFeature: pop_ROTADOPIPA1Semanal_10,
+            styles: [style_ROTADOPIPA1Semanal_10_0,style_ROTADOPIPA1Semanal_10_1,]
+        });
+        bounds_group.addLayer(layer_ROTADOPIPA1Semanal_10);
+        map.addLayer(layer_ROTADOPIPA1Semanal_10);
+        function pop_ROTADOPIPA2Semanal_11(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['horário'] !== null ? autolinker.link(String(feature.properties['horário']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_ROTADOPIPA2Semanal_11_0() {
+            return {
+                pane: 'pane_ROTADOPIPA2Semanal_11',
+                opacity: 1,
+                color: 'rgba(0,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'round',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        function style_ROTADOPIPA2Semanal_11_1() {
+            return {
+                pane: 'pane_ROTADOPIPA2Semanal_11',
+                opacity: 1,
+                color: 'rgba(224,66,50,1.0)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'round',
+                weight: 3.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_ROTADOPIPA2Semanal_11');
+        map.getPane('pane_ROTADOPIPA2Semanal_11').style.zIndex = 411;
+        map.getPane('pane_ROTADOPIPA2Semanal_11').style['mix-blend-mode'] = 'normal';
+        var layer_ROTADOPIPA2Semanal_11 = new L.geoJson.multiStyle(json_ROTADOPIPA2Semanal_11, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_ROTADOPIPA2Semanal_11',
+            layerName: 'layer_ROTADOPIPA2Semanal_11',
+            pane: 'pane_ROTADOPIPA2Semanal_11',
+            onEachFeature: pop_ROTADOPIPA2Semanal_11,
+            styles: [style_ROTADOPIPA2Semanal_11_0,style_ROTADOPIPA2Semanal_11_1,]
+        });
+        bounds_group.addLayer(layer_ROTADOPIPA2Semanal_11);
+        map.addLayer(layer_ROTADOPIPA2Semanal_11);
+        function pop_UNIDADES_AMBIENTAIS_DE_SOBRAL_12(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>nome</strong><br />' + (feature.properties['nome'] !== null ? autolinker.link(String(feature.properties['nome']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>gestao</strong><br />' + (feature.properties['gestao'] !== null ? autolinker.link(String(feature.properties['gestao']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_UNIDADES_AMBIENTAIS_DE_SOBRAL_12_0() {
+            return {
+                pane: 'pane_UNIDADES_AMBIENTAIS_DE_SOBRAL_12',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(90,153,96,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_UNIDADES_AMBIENTAIS_DE_SOBRAL_12');
+        map.getPane('pane_UNIDADES_AMBIENTAIS_DE_SOBRAL_12').style.zIndex = 412;
+        map.getPane('pane_UNIDADES_AMBIENTAIS_DE_SOBRAL_12').style['mix-blend-mode'] = 'normal';
+        var layer_UNIDADES_AMBIENTAIS_DE_SOBRAL_12 = new L.geoJson(json_UNIDADES_AMBIENTAIS_DE_SOBRAL_12, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_UNIDADES_AMBIENTAIS_DE_SOBRAL_12',
+            layerName: 'layer_UNIDADES_AMBIENTAIS_DE_SOBRAL_12',
+            pane: 'pane_UNIDADES_AMBIENTAIS_DE_SOBRAL_12',
+            onEachFeature: pop_UNIDADES_AMBIENTAIS_DE_SOBRAL_12,
+            style: style_UNIDADES_AMBIENTAIS_DE_SOBRAL_12_0,
+        });
+        bounds_group.addLayer(layer_UNIDADES_AMBIENTAIS_DE_SOBRAL_12);
+        map.addLayer(layer_UNIDADES_AMBIENTAIS_DE_SOBRAL_12);
+        function pop_PRAASPERTENCENTESAOSDISTRITOS_13(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>NOME</strong><br />' + (feature.properties['NOME'] !== null ? autolinker.link(String(feature.properties['NOME']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>OUTRO_NOME</strong><br />' + (feature.properties['OUTRO_NOME'] !== null ? autolinker.link(String(feature.properties['OUTRO_NOME']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>ÁREA</strong><br />' + (feature.properties['ÁREA'] !== null ? autolinker.link(String(feature.properties['ÁREA']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>LUGAR</strong><br />' + (feature.properties['LUGAR'] !== null ? autolinker.link(String(feature.properties['LUGAR']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PRAASPERTENCENTESAOSDISTRITOS_13_0() {
+            return {
+                pane: 'pane_PRAASPERTENCENTESAOSDISTRITOS_13',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,171,82,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PRAASPERTENCENTESAOSDISTRITOS_13');
+        map.getPane('pane_PRAASPERTENCENTESAOSDISTRITOS_13').style.zIndex = 413;
+        map.getPane('pane_PRAASPERTENCENTESAOSDISTRITOS_13').style['mix-blend-mode'] = 'normal';
+        var layer_PRAASPERTENCENTESAOSDISTRITOS_13 = new L.geoJson(json_PRAASPERTENCENTESAOSDISTRITOS_13, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PRAASPERTENCENTESAOSDISTRITOS_13',
+            layerName: 'layer_PRAASPERTENCENTESAOSDISTRITOS_13',
+            pane: 'pane_PRAASPERTENCENTESAOSDISTRITOS_13',
+            onEachFeature: pop_PRAASPERTENCENTESAOSDISTRITOS_13,
+            style: style_PRAASPERTENCENTESAOSDISTRITOS_13_0,
+        });
+        bounds_group.addLayer(layer_PRAASPERTENCENTESAOSDISTRITOS_13);
+        map.addLayer(layer_PRAASPERTENCENTESAOSDISTRITOS_13);
+        function pop_CORPOS_HDRICOSSEDE_14(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id_0'] !== null ? autolinker.link(String(feature.properties['id_0']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_CORPOS_HDRICOSSEDE_14_0() {
+            return {
+                pane: 'pane_CORPOS_HDRICOSSEDE_14',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(43,228,211,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_CORPOS_HDRICOSSEDE_14');
+        map.getPane('pane_CORPOS_HDRICOSSEDE_14').style.zIndex = 414;
+        map.getPane('pane_CORPOS_HDRICOSSEDE_14').style['mix-blend-mode'] = 'normal';
+        var layer_CORPOS_HDRICOSSEDE_14 = new L.geoJson(json_CORPOS_HDRICOSSEDE_14, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_CORPOS_HDRICOSSEDE_14',
+            layerName: 'layer_CORPOS_HDRICOSSEDE_14',
+            pane: 'pane_CORPOS_HDRICOSSEDE_14',
+            onEachFeature: pop_CORPOS_HDRICOSSEDE_14,
+            style: style_CORPOS_HDRICOSSEDE_14_0,
+        });
+        bounds_group.addLayer(layer_CORPOS_HDRICOSSEDE_14);
+        map.addLayer(layer_CORPOS_HDRICOSSEDE_14);
+        function pop_Diviso_Distrital_de_Sobral_15(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>name</strong><br />' + (feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>area_km²</strong><br />' + (feature.properties['area_km²'] !== null ? autolinker.link(String(feature.properties['area_km²']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Diviso_Distrital_de_Sobral_15_0() {
+            return {
+                pane: 'pane_Diviso_Distrital_de_Sobral_15',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Diviso_Distrital_de_Sobral_15');
+        map.getPane('pane_Diviso_Distrital_de_Sobral_15').style.zIndex = 415;
+        map.getPane('pane_Diviso_Distrital_de_Sobral_15').style['mix-blend-mode'] = 'normal';
+        var layer_Diviso_Distrital_de_Sobral_15 = new L.geoJson(json_Diviso_Distrital_de_Sobral_15, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Diviso_Distrital_de_Sobral_15',
+            layerName: 'layer_Diviso_Distrital_de_Sobral_15',
+            pane: 'pane_Diviso_Distrital_de_Sobral_15',
+            onEachFeature: pop_Diviso_Distrital_de_Sobral_15,
+            style: style_Diviso_Distrital_de_Sobral_15_0,
+        });
+        bounds_group.addLayer(layer_Diviso_Distrital_de_Sobral_15);
+        map.addLayer(layer_Diviso_Distrital_de_Sobral_15);
+        function pop_CanteiroseRotatrias_16(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>NOME</strong><br />' + (feature.properties['NOME'] !== null ? autolinker.link(String(feature.properties['NOME']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>ÁREA</strong><br />' + (feature.properties['ÁREA'] !== null ? autolinker.link(String(feature.properties['ÁREA']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>BAIRRO</strong><br />' + (feature.properties['BAIRRO'] !== null ? autolinker.link(String(feature.properties['BAIRRO']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_CanteiroseRotatrias_16_0() {
+            return {
+                pane: 'pane_CanteiroseRotatrias_16',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(198,148,37,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_CanteiroseRotatrias_16');
+        map.getPane('pane_CanteiroseRotatrias_16').style.zIndex = 416;
+        map.getPane('pane_CanteiroseRotatrias_16').style['mix-blend-mode'] = 'normal';
+        var layer_CanteiroseRotatrias_16 = new L.geoJson(json_CanteiroseRotatrias_16, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_CanteiroseRotatrias_16',
+            layerName: 'layer_CanteiroseRotatrias_16',
+            pane: 'pane_CanteiroseRotatrias_16',
+            onEachFeature: pop_CanteiroseRotatrias_16,
+            style: style_CanteiroseRotatrias_16_0,
+        });
+        bounds_group.addLayer(layer_CanteiroseRotatrias_16);
+        map.addLayer(layer_CanteiroseRotatrias_16);
+        function pop_ParquedaSede_17(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>NOME</strong><br />' + (feature.properties['NOME'] !== null ? autolinker.link(String(feature.properties['NOME']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>OUTRO_NOME</strong><br />' + (feature.properties['OUTRO_NOME'] !== null ? autolinker.link(String(feature.properties['OUTRO_NOME']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>ÁREA</strong><br />' + (feature.properties['ÁREA'] !== null ? autolinker.link(String(feature.properties['ÁREA']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>BAIRRO</strong><br />' + (feature.properties['BAIRRO'] !== null ? autolinker.link(String(feature.properties['BAIRRO']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>CHEFE-EQ.</strong><br />' + (feature.properties['CHEFE-EQ.'] !== null ? autolinker.link(String(feature.properties['CHEFE-EQ.']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_ParquedaSede_17_0() {
+            return {
+                pane: 'pane_ParquedaSede_17',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(232,249,23,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_ParquedaSede_17');
+        map.getPane('pane_ParquedaSede_17').style.zIndex = 417;
+        map.getPane('pane_ParquedaSede_17').style['mix-blend-mode'] = 'normal';
+        var layer_ParquedaSede_17 = new L.geoJson(json_ParquedaSede_17, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_ParquedaSede_17',
+            layerName: 'layer_ParquedaSede_17',
+            pane: 'pane_ParquedaSede_17',
+            onEachFeature: pop_ParquedaSede_17,
+            style: style_ParquedaSede_17_0,
+        });
+        bounds_group.addLayer(layer_ParquedaSede_17);
+        map.addLayer(layer_ParquedaSede_17);
+        function pop_PraasdaSede_18(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>NOME</strong><br />' + (feature.properties['NOME'] !== null ? autolinker.link(String(feature.properties['NOME']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>OUTRO_NOME</strong><br />' + (feature.properties['OUTRO_NOME'] !== null ? autolinker.link(String(feature.properties['OUTRO_NOME']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>ÁREA</strong><br />' + (feature.properties['ÁREA'] !== null ? autolinker.link(String(feature.properties['ÁREA']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>BAIRRO</strong><br />' + (feature.properties['BAIRRO'] !== null ? autolinker.link(String(feature.properties['BAIRRO']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>CHEFE-EQ.</strong><br />' + (feature.properties['CHEFE-EQ.'] !== null ? autolinker.link(String(feature.properties['CHEFE-EQ.']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PraasdaSede_18_0() {
+            return {
+                pane: 'pane_PraasdaSede_18',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,112,15,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PraasdaSede_18');
+        map.getPane('pane_PraasdaSede_18').style.zIndex = 418;
+        map.getPane('pane_PraasdaSede_18').style['mix-blend-mode'] = 'normal';
+        var layer_PraasdaSede_18 = new L.geoJson(json_PraasdaSede_18, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PraasdaSede_18',
+            layerName: 'layer_PraasdaSede_18',
+            pane: 'pane_PraasdaSede_18',
+            onEachFeature: pop_PraasdaSede_18,
+            style: style_PraasdaSede_18_0,
+        });
+        bounds_group.addLayer(layer_PraasdaSede_18);
+        map.addLayer(layer_PraasdaSede_18);
+        function pop_reasVerdesdaSede_19(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>ÁREA</strong><br />' + (feature.properties['ÁREA'] !== null ? autolinker.link(String(feature.properties['ÁREA']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>BAIRRO</strong><br />' + (feature.properties['BAIRRO'] !== null ? autolinker.link(String(feature.properties['BAIRRO']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_reasVerdesdaSede_19_0() {
+            return {
+                pane: 'pane_reasVerdesdaSede_19',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(57,197,28,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_reasVerdesdaSede_19');
+        map.getPane('pane_reasVerdesdaSede_19').style.zIndex = 419;
+        map.getPane('pane_reasVerdesdaSede_19').style['mix-blend-mode'] = 'normal';
+        var layer_reasVerdesdaSede_19 = new L.geoJson(json_reasVerdesdaSede_19, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_reasVerdesdaSede_19',
+            layerName: 'layer_reasVerdesdaSede_19',
+            pane: 'pane_reasVerdesdaSede_19',
+            onEachFeature: pop_reasVerdesdaSede_19,
+            style: style_reasVerdesdaSede_19_0,
+        });
+        bounds_group.addLayer(layer_reasVerdesdaSede_19);
+        map.addLayer(layer_reasVerdesdaSede_19);
+        function pop_DrenagemnaSede_20(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['id'] !== null ? autolinker.link(String(feature.properties['id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['descriptio'] !== null ? autolinker.link(String(feature.properties['descriptio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_DrenagemnaSede_20_0() {
+            return {
+                pane: 'pane_DrenagemnaSede_20',
+                opacity: 1,
+                color: 'rgba(19,58,186,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_DrenagemnaSede_20');
+        map.getPane('pane_DrenagemnaSede_20').style.zIndex = 420;
+        map.getPane('pane_DrenagemnaSede_20').style['mix-blend-mode'] = 'normal';
+        var layer_DrenagemnaSede_20 = new L.geoJson(json_DrenagemnaSede_20, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_DrenagemnaSede_20',
+            layerName: 'layer_DrenagemnaSede_20',
+            pane: 'pane_DrenagemnaSede_20',
+            onEachFeature: pop_DrenagemnaSede_20,
+            style: style_DrenagemnaSede_20_0,
+        });
+        bounds_group.addLayer(layer_DrenagemnaSede_20);
+        map.addLayer(layer_DrenagemnaSede_20);
+        var overlaysTree = [
+            {label: '<img src="legend/DrenagemnaSede_20.png" /> Drenagem na Sede', layer: layer_DrenagemnaSede_20},
+            {label: '<img src="legend/reasVerdesdaSede_19.png" /> Áreas Verdes da Sede', layer: layer_reasVerdesdaSede_19},
+            {label: '<img src="legend/PraasdaSede_18.png" /> Praças da Sede', layer: layer_PraasdaSede_18},
+            {label: '<img src="legend/ParquedaSede_17.png" /> Parque da Sede', layer: layer_ParquedaSede_17},
+            {label: '<img src="legend/CanteiroseRotatrias_16.png" /> Canteiros e Rotatórias', layer: layer_CanteiroseRotatrias_16},
+            {label: '<img src="legend/Diviso_Distrital_de_Sobral_15.png" /> Divisão_Distrital_de_Sobral', layer: layer_Diviso_Distrital_de_Sobral_15},
+            {label: '<img src="legend/CORPOS_HDRICOSSEDE_14.png" /> CORPOS_HÍDRICOS-SEDE', layer: layer_CORPOS_HDRICOSSEDE_14},
+            {label: '<img src="legend/PRAASPERTENCENTESAOSDISTRITOS_13.png" /> PRAÇAS PERTENCENTES AOS DISTRITOS', layer: layer_PRAASPERTENCENTESAOSDISTRITOS_13},
+            {label: '<img src="legend/UNIDADES_AMBIENTAIS_DE_SOBRAL_12.png" /> UNIDADES_AMBIENTAIS_DE_SOBRAL', layer: layer_UNIDADES_AMBIENTAIS_DE_SOBRAL_12},
+            {label: '<img src="legend/ROTADOPIPA2Semanal_11.png" /> ROTA DO PIPA2-Semanal', layer: layer_ROTADOPIPA2Semanal_11},
+            {label: '<img src="legend/ROTADOPIPA1Semanal_10.png" /> ROTA DO PIPA1-Semanal', layer: layer_ROTADOPIPA1Semanal_10},
+            {label: '<img src="legend/CORREDORVERDEBOAVIZINHANA2_9.png" /> CORREDOR VERDE-BOA VIZINHANÇA 2', layer: layer_CORREDORVERDEBOAVIZINHANA2_9},
+            {label: '<img src="legend/CORREDORVERDEBAIRRONOVACAIARA_8.png" /> CORREDOR VERDE-BAIRRO NOVA CAIÇARA', layer: layer_CORREDORVERDEBAIRRONOVACAIARA_8},
+            {label: '<img src="legend/CORREDORVERDERUA24DEAGOSTO_7.png" /> CORREDOR VERDE-RUA 24 DE AGOSTO', layer: layer_CORREDORVERDERUA24DEAGOSTO_7},
+            {label: '<img src="legend/CORREDORVERDEEIXOCVICO_6.png" /> CORREDOR VERDE-EIXO CÍVICO', layer: layer_CORREDORVERDEEIXOCVICO_6},
+            {label: '<img src="legend/CORREDORVERDERUADOMJOS_5.png" /> CORREDOR VERDE-RUA DOM JOSÉ', layer: layer_CORREDORVERDERUADOMJOS_5},
+            {label: '<img src="legend/CORREDORVERDERUAMENINODEUS_4.png" /> CORREDOR VERDE-RUA MENINO DEUS', layer: layer_CORREDORVERDERUAMENINODEUS_4},
+            {label: '<img src="legend/CORREDORVERDEAVFERNANDESTVORA_3.png" /> CORREDOR VERDE-AV. FERNANDES TÁVORA', layer: layer_CORREDORVERDEAVFERNANDESTVORA_3},
+            {label: "Google Satellite", layer: layer_GoogleSatellite_2, radioGroup: 'bm' },
+            {label: "Google Road", layer: layer_GoogleRoad_1, radioGroup: 'bm' },
+            {label: "Waze", layer: layer_Waze_0, radioGroup: 'bm' },]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: false, 
+        });
+        lay.addTo(map);
+		document.addEventListener("DOMContentLoaded", function() {
+            // set new Layers List height which considers toggle icon
+            function newLayersListHeight() {
+                var layerScrollbarElement = document.querySelector('.leaflet-control-layers-scrollbar');
+                if (layerScrollbarElement) {
+                    var layersListElement = document.querySelector('.leaflet-control-layers-list');
+                    var originalHeight = layersListElement.style.height 
+                        || window.getComputedStyle(layersListElement).height;
+                    var newHeight = parseFloat(originalHeight) - 50;
+                    layersListElement.style.height = newHeight + 'px';
+                }
+            }
+            var isLayersListExpanded = true;
+            var controlLayersElement = document.querySelector('.leaflet-control-layers');
+            var toggleLayerControl = document.querySelector('.leaflet-control-layers-toggle');
+            // toggle Collapsed/Expanded and apply new Layers List height
+            toggleLayerControl.addEventListener('click', function() {
+                if (isLayersListExpanded) {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                } else {
+                    controlLayersElement.classList.add('leaflet-control-layers-expanded');
+                }
+                isLayersListExpanded = !isLayersListExpanded;
+                newLayersListHeight()
+            });	
+			// apply new Layers List height if toggle layerstree
+			if (controlLayersElement) {
+				controlLayersElement.addEventListener('click', function(event) {
+					var toggleLayerHeaderPointer = event.target.closest('.leaflet-layerstree-header-pointer span');
+					if (toggleLayerHeaderPointer) {
+						newLayersListHeight();
+					}
+				});
+			}
+            // Collapsed/Expanded at Start to apply new height
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            // Collapsed touch/small screen
+            var isSmallScreen = window.innerWidth < 650;
+            if (isSmallScreen) {
+                setTimeout(function() {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                    isLayersListExpanded = !isLayersListExpanded;
+                }, 500);
+            }  
+        });       
+        setBounds();
+        map.addControl(new L.Control.Search({
+            layer: layer_PraasdaSede_18,
+            initial: false,
+            hideMarkerOnCollapse: true,
+            propertyName: 'OUTRO_NOME'}));
+        if (typeof url === 'undefined') {
+            document.getElementsByClassName('search-button')[0].className += ' fa fa-binoculars';
+        } else {
+            document.getElementsByClassName('search-button')[1].className += ' fa fa-binoculars';
+        }
+        </script>        
+    </body>
+</html>
